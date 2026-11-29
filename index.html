@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Video Engine · Your product is the footage</title>
+<meta name="description" content="A manifesto for launch films. Video Engine directs your launch film out of your product's real interface. The code directs; the AI only writes the words.">
+<meta name="theme-color" content="#030303">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Video Engine · Your product is the footage">
+<meta property="og:description" content="A manifesto for launch films, made from your product's own code.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='7' fill='%23141415'/%3E%3Ccircle cx='5' cy='18' r='2.1' fill='%23fff' opacity='.3'/%3E%3Ccircle cx='9.8' cy='13.6' r='3' fill='%23fff' opacity='.58'/%3E%3Ccircle cx='16.4' cy='8.6' r='4.6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Mona+Sans:wdth,wght@100..125,400..700&display=swap">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+  :root {
+    --bg: #030303;
+    --fg: #f5f5f5;
+    --fg-2: #a3a3a3;
+    --fg-3: #7d7d7d;
+    --line: rgb(255 255 255 / .12);
+    --sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+    --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease-out: cubic-bezier(.23, 1, .32, 1);
+    --pad: clamp(20px, 6vw, 88px);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 400 17px/1.55 var(--sans); font-stretch: 100%;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection { background: #3d6bff; color: #fff; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 8px; }
+  .mono { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); margin: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ── One stage, pinned; the page's scroll plays it like a film ───────── */
+  .track { position: relative; }
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  #dust { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .hud {
+    position: absolute; inset: 0 0 auto; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 22px var(--pad);
+  }
+  .hud .btn { justify-self: end; }
+  #tc { font-variant-numeric: tabular-nums; }
+  .brand {
+    justify-self: start; display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+    font-weight: 600; font-size: 16px; letter-spacing: -.025em;
+  }
+  .brand svg { width: 22px; height: 22px; fill: currentColor; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 46px; padding: 0 20px; border-radius: 999px; text-decoration: none; border: 0; cursor: pointer;
+    font: 550 15px/1 var(--sans); letter-spacing: -.01em; white-space: nowrap; color: inherit; background: none;
+    transition: transform .16s var(--ease-out), background-color .2s ease, box-shadow .2s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn svg { width: 15px; height: 15px; transition: transform .2s var(--ease-out); }
+  .btn-primary { background: var(--fg); color: var(--bg); }
+  .btn-ghost { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+  .btn-sm { height: 38px; padding: 0 16px; font-size: 14px; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { background: #fff; }
+    .btn-ghost:hover { background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .34); }
+    .btn:hover svg { transform: translate(2px, -2px); }
+  }
+
+  /* Scenes sit on top of each other inside the stage; the scroll brings each one in and out. */
+  .scene { position: absolute; inset: 0; pointer-events: none; }
+  .scene.on a, .scene.on button { pointer-events: auto; }
+  .el { position: absolute; margin: 0; max-width: calc(100% - 2 * var(--pad)); }
+  .mask { display: block; overflow: hidden; padding: .02em .06em .12em; margin: -.02em -.06em -.12em; }
+  .ln { display: block; text-wrap: balance; }
+  /* Their layers are made on arrival, not on the first scroll through. */
+  .js [data-in] { will-change: transform, opacity; }
+  /* The big type is light on the dark and dark on the dust: where a line crosses a grain, it turns it inside out. */
+  .big { font-weight: 640; font-stretch: 112%; letter-spacing: -.05em; line-height: .9; }
+  .big .ln { color: #fff; mix-blend-mode: difference; }
+  .stmt { font-weight: 600; font-stretch: 110%; letter-spacing: -.042em; line-height: .98; }
+  .stmt .ln { color: #fff; mix-blend-mode: difference; }
+  .body { font-size: 17px; line-height: 1.55; color: var(--fg-2); text-wrap: pretty; }
+  .body b { color: var(--fg); font-weight: 550; }
+  .idx { display: flex; align-items: center; gap: 14px; }
+  .idx::after { content: ""; width: 40px; height: 1px; background: var(--line); }
+  .centre { left: 0; right: 0; margin-inline: auto; text-align: center; }
+  .centre.idx { justify-content: center; }
+  .centre.idx::before { content: ""; width: 40px; height: 1px; background: var(--line); }
+
+  /* 0 · Hero: the headline split across the frame, the idea forming between its lines */
+  .s0 .eyebrow { left: var(--pad); top: 13svh; }
+  .s0 .l1 { left: var(--pad); top: 17svh; font-size: clamp(54px, 9.2vw, 170px); }
+  .s0 .l2 { right: var(--pad); top: 61svh; text-align: right; font-size: clamp(54px, 9.2vw, 170px); }
+  .s0 .lede { left: var(--pad); bottom: 7svh; width: min(36ch, 38vw); }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+
+  /* 1 · Your product */
+  .s1 .eyebrow { left: var(--pad); top: 15svh; }
+  .s1 .stmt { left: var(--pad); top: 19svh; font-size: clamp(36px, 4.6vw, 86px); }
+  .s1 .body { left: var(--pad); bottom: 9svh; width: min(36ch, 34vw); }
+  .s1 .fig { right: var(--pad); bottom: 9svh; }
+
+  /* 2 · Taste */
+  .s2 .eyebrow { left: 54vw; top: 15svh; }
+  .s2 .stmt { left: 54vw; top: 19svh; font-size: clamp(32px, 3.8vw, 70px); }
+  .s2 .body { left: 54vw; top: 40svh; width: min(36ch, 36vw); }
+  .s2 .huge { right: var(--pad); top: 57svh; font-size: clamp(76px, 13vw, 240px); }
+  .s2 .fig { left: var(--pad); bottom: 9svh; }
+
+  /* 3 · One of one: the words part around the print */
+  .s3 .eyebrow { top: 13svh; }
+  .s3 .pl, .s3 .pr { top: 40svh; font-size: clamp(32px, 4.2vw, 78px); }
+  .s3 .pl { right: calc(50% + 15vw); text-align: right; }
+  .s3 .pr { left: calc(50% + 15vw); }
+  .s3 .body { top: 82svh; width: min(44ch, 80vw); }
+
+  /* 4 · Proof */
+  .s4 .eyebrow { left: var(--pad); top: 15svh; }
+  .s4 .stmt { left: var(--pad); top: 19svh; font-size: clamp(30px, 3.5vw, 64px); }
+  .stats { left: var(--pad); right: var(--pad); top: 66svh; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .stats > div { padding-top: 16px; border-top: 1px solid var(--line); }
+  .stats dt { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
+  .stats dd { margin: 0; }
+  .stats .num {
+    display: block; margin-top: 12px; font-weight: 640; font-stretch: 112%; font-size: clamp(44px, 6.4vw, 118px);
+    line-height: .95; letter-spacing: -.05em; font-variant-numeric: tabular-nums;
+  }
+  .stats .note { margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--fg-2); max-width: 30ch; }
+
+  /* 5 · The idea, for Vercel */
+  .s5 .eyebrow { top: 12svh; }
+  .s5 .stmt { top: 16svh; font-size: clamp(36px, 5.4vw, 100px); }
+  .s5 .body { top: 41svh; width: min(52ch, 80vw); }
+  .flow { list-style: none; margin: 0; padding: 0; }
+  .flow li { position: absolute; top: var(--flow-top, 78svh); translate: -50% 0; display: flex; gap: 10px; white-space: nowrap; color: var(--fg-2); }
+  .flow li span { color: var(--fg-3); }
+
+  /* 6 · The end */
+  .s6 .stmt { top: 15svh; font-size: clamp(30px, 3.7vw, 68px); }
+  .foot {
+    left: var(--pad); right: var(--pad); bottom: 20px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 12px 28px; padding-top: 18px; border-top: 1px solid var(--line);
+  }
+  .foot nav { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+  .foot nav a {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+    font-size: 15px; color: var(--fg-2); text-decoration: none; transition: color .2s ease;
+  }
+  .foot nav a svg { width: 14px; height: 14px; transition: transform .2s var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .foot nav a:hover { color: var(--fg); }
+    .foot nav a:hover svg { transform: translate(2px, -2px); }
+  }
+
+  /* ── Phones: the idea forms in the middle, the words above and below it ── */
+  @media (max-width: 899px) {
+    .hud { padding: 16px var(--pad); }
+    #tc { display: none; }
+    .hud { grid-template-columns: 1fr auto; }
+    .s0 .eyebrow { top: 10svh; }
+    .s0 .l1 { top: 13svh; font-size: 15.5vw; }
+    .s0 .l2 { top: 51svh; font-size: 15.5vw; }
+    .s0 .lede { left: var(--pad); right: var(--pad); width: auto; bottom: 4svh; font-size: 15px; }
+    .ctas .btn { flex: 1 1 0; }
+    .s1 .eyebrow, .s2 .eyebrow, .s4 .eyebrow { left: var(--pad); top: 11svh; }
+    .s1 .stmt, .s2 .stmt, .s4 .stmt { left: var(--pad); top: 14.5svh; font-size: 8.6vw; }
+    .s1 .body, .s2 .body { left: var(--pad); right: var(--pad); width: auto; top: auto; bottom: 7svh; font-size: 15px; }
+    .s1 .fig { right: var(--pad); bottom: 3svh; display: none; }
+    .s2 .huge { top: 60svh; font-size: 21vw; }
+    .s2 .body { bottom: 5svh; }
+    .s2 .fig { display: none; }
+    .s3 .eyebrow { top: 11svh; }
+    .s3 .pl, .s3 .pr { font-size: 9vw; }
+    .s3 .pl { top: 15svh; right: auto; left: var(--pad); text-align: left; }
+    .s3 .pr { top: 66svh; left: auto; right: var(--pad); text-align: right; }
+    .s3 .body { top: auto; bottom: 6svh; font-size: 15px; }
+    .stats { top: auto; bottom: 4svh; grid-template-columns: 1fr; gap: 0; }
+    .stats > div { display: grid; grid-template-columns: 1fr auto; align-items: end; padding: 10px 0; }
+    .stats .num { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 40px; }
+    .stats .note { margin-top: 2px; font-size: 13px; }
+    .s5 .eyebrow { top: 11svh; }
+    .s5 .stmt { top: 14.5svh; font-size: 9.4vw; }
+    .s5 .body { top: auto; bottom: 7svh; font-size: 15px; }
+    .flow { position: absolute; left: var(--pad); right: var(--pad); top: 66svh; display: flex; justify-content: space-between; }
+    .flow li { position: static; translate: none; flex-direction: column; gap: 2px; font-size: 10px; white-space: normal; max-width: 30%; }
+    .s6 .stmt { top: 16svh; font-size: 8.6vw; }
+    .foot { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .foot nav { flex-direction: column; gap: 0; }
+  }
+
+  /* Without scripts the scenes simply stack. */
+  html:not(.js) .stage { position: static; height: auto; }
+  html:not(.js) #dust { display: none; }
+  html:not(.js) .scene { position: relative; min-height: 70vh; padding: 14vh var(--pad); }
+  html:not(.js) .el, html:not(.js) .flow li { position: static; translate: none; }
+</style>
+</head>
+<body>
+<main class="track" id="top">
+  <div class="stage">
+    <canvas id="dust" aria-hidden="true"></canvas>
+
+    <header class="hud">
+      <a class="brand" href="#top" data-go="0">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.1" opacity=".3"/><circle cx="9.8" cy="13.6" r="3" opacity=".58"/><circle cx="16.4" cy="8.6" r="4.6"/></svg>
+        Video Engine
+      </a>
+      <span class="mono" id="tc" aria-hidden="true">00:00:00:00</span>
+      <a class="btn btn-ghost btn-sm" href="https://video-engine-tau.vercel.app" target="_blank" rel="noopener">Try it
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg>
+      </a>
+    </header>
+
+    <section class="scene s0" aria-labelledby="h0">
+      <p class="el mono eyebrow" data-in="fade">A manifesto for launch films</p>
+      <h1 id="h0">
+        <span class="el big l1"><span class="mask"><span class="ln" data-in="rise" data-out="split-l">Your product</span></span></span>
+        <span class="el big l2"><span class="mask"><span class="ln" data-in="rise" data-out="split-r">is the footage.</span></span></span>
+      </h1>
+      <div class="el lede" data-in="fade">
+        <p class="body" style="margin:0">Ask in one sentence. Video Engine opens your running app and directs a launch film out of the real interface.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="https://video-engine-tau.vercel.app" target="_blank" rel="noopener">Try Video Engine
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#manifesto" data-go="1">Read the manifesto</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene s1" id="manifesto" aria-labelledby="h1">
+      <p class="el mono idx eyebrow" data-in="fade">01 — Your product</p>
+      <h2 class="el stmt" id="h1">
+        <span class="mask"><span class="ln" data-in="rise">A screen recording</span></span>
+        <span class="mask"><span class="ln" data-in="rise">goes stale the</span></span>
+        <span class="mask"><span class="ln" data-in="rise">day it's made.</span></span>
+      </h2>
+      <p class="el body" data-in="fade">A film made from your product's own code can't drift from it. So the engine films the real interface, never a copy of it.</p>
+      <p class="el mono fig" data-in="fade" aria-hidden="true">Fig. 01 — The real interface</p>
+    </section>
+
+    <section class="scene s2" aria-labelledby="h2">
+      <p class="el mono idx eyebrow" data-in="fade">02 — Taste</p>
+      <h2 id="h2">
+        <span class="el stmt">
+          <span class="mask"><span class="ln" data-in="rise">AI doesn't know</span></span>
+          <span class="mask"><span class="ln" data-in="rise">what makes a</span></span>
+          <span class="mask"><span class="ln" data-in="rise">film good.</span></span>
+        </span>
+        <span class="el big huge"><span class="ln" data-in="slide">Rules do.</span></span>
+      </h2>
+      <p class="el body" data-in="fade">We took nine launch films apart, 119 shots, and wrote down what works. <b>The code directs. The AI only writes the words.</b></p>
+      <p class="el mono fig" data-in="fade" aria-hidden="true">Fig. 02 — cubic-bezier(.23, 1, .32, 1)</p>
+    </section>
+
+    <section class="scene s3" aria-labelledby="h3">
+      <p class="el mono idx eyebrow centre" data-in="fade">03 — One of one</p>
+      <h2 id="h3">
+        <span class="el stmt pl">
+          <span class="ln" data-in="part-l">No template<br>thousands</span>
+        </span>
+        <span class="el stmt pr">
+          <span class="ln" data-in="part-r">have already<br>used.</span>
+        </span>
+      </h2>
+      <p class="el body centre" data-in="fade">Generic templates make generic films. Each of our 25 is cut from a real launch film, then made yours.</p>
+    </section>
+
+    <section class="scene s4" id="proof" aria-labelledby="h4">
+      <p class="el mono idx eyebrow" data-in="fade">04 — The proof</p>
+      <h2 class="el stmt" id="h4">
+        <span class="mask"><span class="ln" data-in="rise">A 31-second film</span></span>
+        <span class="mask"><span class="ln" data-in="rise">in under six minutes.</span></span>
+      </h2>
+      <dl class="el stats">
+        <div data-in="fade"><dt>To render</dt><dd class="num" data-count="238" data-unit=" s">238 s</dd><dd class="note">1,864 frames at 1080p, 60 fps</dd></div>
+        <div data-in="fade"><dt>To export</dt><dd class="num" data-count="114" data-unit=" s">114 s</dd><dd class="note">Encoded to a finished MP4</dd></div>
+        <div data-in="fade"><dt>AI tokens a film</dt><dd class="num" data-count="14" data-pre="~" data-unit="K">~14K</dd><dd class="note">Two calls: one writes the story, one checks the stills</dd></div>
+      </dl>
+    </section>
+
+    <section class="scene s5" id="idea" aria-labelledby="h5">
+      <p class="el mono idx eyebrow centre" data-in="fade">05 — An idea for Vercel</p>
+      <h2 class="el stmt centre" id="h5">
+        <span class="mask"><span class="ln" data-in="rise">Every deploy</span></span>
+        <span class="mask"><span class="ln" data-in="rise">deserves a premiere.</span></span>
+      </h2>
+      <p class="el body centre" data-in="fade">Today, one call turns a project and its running URL into a launch film. Every Vercel deployment already has both. Put them together, and the film is ready the moment you ship.</p>
+      <ol class="flow mono" aria-label="How it would work">
+        <li data-x="-.3"><span>01</span>git push</li>
+        <li data-x=".18"><span>02</span>Preview is live</li>
+        <li data-x=".79"><span>03</span>Launch film, rendered</li>
+      </ol>
+    </section>
+
+    <section class="scene s6" aria-labelledby="h6">
+      <h2 class="el stmt centre" id="h6">
+        <span class="mask"><span class="ln" data-in="rise">Let's make launch films</span></span>
+        <span class="mask"><span class="ln" data-in="rise">as easy as deploys.</span></span>
+      </h2>
+      <p class="sr">Video Engine</p>
+      <div class="el foot" data-in="fade">
+        <span class="mono">Video Engine · 2026</span>
+        <nav aria-label="Elsewhere">
+          <a href="https://video-engine-tau.vercel.app" target="_blank" rel="noopener">Try Video Engine <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a>
+          <a href="https://github.com/syedali9210/video-engine" target="_blank" rel="noopener">Source on GitHub <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a>
+          <a href="https://syedali.app" target="_blank" rel="noopener">Built by Syed Ali <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a>
+        </nav>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+const $ = (s, el = document) => el.querySelector(s);
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const fine = matchMedia("(hover: hover) and (pointer: fine)");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const out3 = t => 1 - (1 - t) ** 3;
+
+const fonts = Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
+
+/* ── The film: the scroll position, as scenes ──────────────────────── */
+const stage = $(".stage"), track = $(".track"), tc = $("#tc");
+const scenes = [...document.querySelectorAll(".scene")], LAST = scenes.length - 1;
+const anim = scenes.map(sc => [...sc.querySelectorAll("[data-in]")]);
+anim.forEach(list => list.forEach((el, j) => Object.assign(el, { _j: j, _n: list.length })));
+const flow = [...document.querySelectorAll(".flow li")];
+
+let K = 1, g = 0, vel = 0, s = 0, heroT0 = null, introT0 = null;
+function size() {
+  K = stage.clientHeight * (innerWidth >= 900 ? 1.15 : 1);
+  track.style.height = `${stage.clientHeight + LAST * K}px`;
+}
+size();
+const goTo = i => scrollTo({ top: i * K, behavior: still.matches ? "auto" : "smooth" });
+document.querySelectorAll("[data-go]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); goTo(+a.dataset.go); }));
+// A link reached by keyboard in a scene that isn't showing brings its scene up.
+scenes.forEach((sc, i) => sc.addEventListener("focusin", () => { if (Math.abs(g - i) > .3) scrollTo({ top: i * K, behavior: "auto" }); }));
+
+// Each element comes in on its own beat, then the scene lifts away as the next idea forms. Transform and opacity
+// only: an animated blur stalled the first scroll through for up to 0.45 s while the GPU built each new kernel.
+function apply(el, inP, outP) {
+  const span = 1 / (1 + .35 * (el._n - 1)), k = clamp((inP - el._j * .35 * span) / span, 0, 1), e = out3(k);
+  let x = 0, yp = 0, y = 0, o = 1;
+  switch (el.dataset.in) {
+    case "rise": yp = (1 - e) * 110; break;
+    case "fade": o = e; y = (1 - e) * 18; break;
+    case "slide": x = (1 - e) * 16; o = e; break;
+    case "part-l": x = (1 - e) * 11; o = Math.min(1, e * 1.5); break;
+    case "part-r": x = -(1 - e) * 11; o = Math.min(1, e * 1.5); break;
+  }
+  switch (el.dataset.out) {
+    case "split-l": x -= outP * 20; o *= 1 - outP; break;
+    case "split-r": x += outP * 20; o *= 1 - outP; break;
+    default: y -= outP * 64; o *= 1 - outP;
+  }
+  if (still.matches) {
+    el.style.transform = "";
+    el.style.opacity = (clamp(inP * 2, 0, 1) * (1 - outP)).toFixed(3);
+  } else {
+    el.style.transform = `translate3d(${x.toFixed(3)}vw, calc(${yp.toFixed(2)}% + ${y.toFixed(1)}px), 0)`;
+    el.style.opacity = o.toFixed(3);
+  }
+  for (const n of el.querySelectorAll("[data-count]"))
+    n.textContent = `${n.dataset.pre || ""}${Math.round(+n.dataset.count * (still.matches ? 1 : e))}${n.dataset.unit}`;
+}
+
+let warm = 0;
+function layout(heroIn) {
+  scenes.forEach((sc, i) => {
+    const l = g - i;
+    const inP = i === 0 ? heroIn : smooth(-.5, -.1, l), outP = i === LAST ? 0 : smooth(.2, .5, l);
+    sc.classList.toggle("on", inP > .6 && outP < .4);
+    // For a few frames on arrival every line is painted in place, all but invisibly, so its glyphs are drawn now
+    // rather than in the middle of the first scroll (that cost an 83 ms hitch).
+    if (warm > 0 && i > 0 && !still.matches) for (const el of anim[i]) (el.style.transform = "none"), (el.style.opacity = ".002");
+    else for (const el of anim[i]) apply(el, inP, outP);
+  });
+  // The deploy's steps appear as the dust lands on each of them, left to right.
+  flow.forEach((li, j) => {
+    const at = 5.6 + .1 * j;
+    li.style.opacity = (smooth(at, at + .12, s) * (1 - smooth(6.2, 6.45, s))).toFixed(3);
+  });
+  // The page is a film: the timecode runs to 31 seconds, the length of Video Engine's own.
+  const t = (clamp(g, 0, LAST) / LAST) * 31, p2 = n => String(n).padStart(2, "0");
+  tc.textContent = `00:00:${p2(Math.floor(t))}:${p2(Math.floor((t % 1) * 60))}`;
+}
+
+/* ── The ideas, as dust: each is N points in its own unit box ───────── */
+function ideas(N) {
+  let seed = 20261127;
+  const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const G = () => Math.sqrt(-2 * Math.log(R() || 1e-9)) * Math.cos(6.2831853 * R());
+  const TAU = Math.PI * 2;
+
+  // A path sampled evenly along its length, with a little spread across it.
+  const path = (pts, th = .0045) => {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const L = cum[cum.length - 1];
+    return [L, () => {
+      const t = R() * L;
+      let lo = 1, hi = cum.length - 1;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < t) lo = m + 1; else hi = m; }
+      const a = pts[lo - 1], b = pts[lo], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      const u = (t - cum[lo - 1]) / l, g = G() * th;
+      return [a[0] + dx * u - (dy / l) * g, a[1] + dy * u + (dx / l) * g];
+    }];
+  };
+  const seg = (x0, y0, x1, y1) => [[x0, y0], [x1, y1]];
+  const rrect = (x, y, w, h, r, n = 8) => {
+    const pts = [];
+    for (const [cx, cy, a0] of [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]])
+      for (let i = 0; i <= n; i++) { const a = ((a0 + (90 * i) / n) * Math.PI) / 180; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    pts.push(pts[0]);
+    return pts;
+  };
+  const circle = (cx, cy, r, n = 48) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos((i / n) * TAU) * r, cy + Math.sin((i / n) * TAU) * r]);
+  // A sphere of dust, lit from the top left: grains gather where the light falls, so it reads as a solid.
+  const ball = (cx, cy, r) => () => {
+    for (;;) {
+      const a = R() * TAU, q = Math.sqrt(R()), x = Math.cos(a) * q, y = Math.sin(a) * q, z = Math.sqrt(1 - q * q);
+      if (R() < .12 + .88 * Math.max(0, -.46 * x - .54 * y + .7 * z)) return [cx + x * r, cy + y * r];
+    }
+  };
+  const tri = (a, b, c) => () => {
+    let u = R(), v = R();
+    if (u + v > 1) (u = 1 - u), (v = 1 - v);
+    return [a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v];
+  };
+  const fill = (x, y, w, h) => () => [x + R() * w, y + R() * h];
+  const haze = (sx, sy) => () => [G() * sx, G() * sy];
+  // Parts are [weight, sampler]. Each idea gets exactly N grains, sorted left to right, so a grain sits at about the
+  // same place across every idea: the dust sweeps from one into the next instead of scrambling.
+  const make = parts => {
+    const total = parts.reduce((t, p) => t + p[0], 0), raw = new Float32Array(N * 2);
+    let k = 0;
+    parts.forEach(([w, f], i) => {
+      const m = i === parts.length - 1 ? N - k : Math.min(N - k, Math.round((N * w) / total));
+      for (let j = 0; j < m; j++, k++) { const [x, y] = f(); raw[k * 2] = x; raw[k * 2 + 1] = y; }
+    });
+    // Typed arrays throughout: plain arrays of this size left the first scroll to pay for collecting them.
+    const key = new Float32Array(N), idx = new Uint32Array(N);
+    for (let i = 0; i < N; i++) (key[i] = raw[i * 2] + (R() - .5) * .3), (idx[i] = i);
+    idx.sort((a, b) => key[a] - key[b]);
+    const o = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) (o[i * 2] = raw[idx[i] * 2]), (o[i * 2 + 1] = raw[idx[i] * 2 + 1]);
+    return o;
+  };
+  const stroke = (pts, d = 1, th) => { const [L, f] = path(pts, th); return [L * d, f]; };
+
+  // 0 · Loose dust: an idea before it has a shape. A disc with two spiral arms, the way things form out of dust.
+  // Stored flat and round; the shader turns it, then tips it to lie along the mark's arc.
+  const loose = make([[.93, () => {
+    const r = .05 + Math.abs(G()) * .34, arm = R() < .5 ? 0 : Math.PI;
+    const a = arm + Math.log(r + .02) * 2.6 + G() * (.16 + .05 / (r + .05));
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  }], [.07, haze(.8, .8)]]);
+
+  // 1 · The Video Engine mark: a dot on an ease-out arc and the two ghosts of where it was.
+  const M = (x, y) => [(x - 11.95) / 9.05, (y - 12.05) / 9.05];
+  const [sx, sy] = M(5, 18), [mx, my] = M(9.8, 13.6), [bx, by] = M(16.4, 8.6), [px, py] = M(8.9, 13.9);
+  const arc = Array.from({ length: 48 }, (_, i) => {
+    const t = -.18 + (i / 47) * 1.18, u = 1 - t;
+    return [u * u * sx + 2 * u * t * px + t * t * bx, u * u * sy + 2 * u * t * py + t * t * by];
+  });
+  const mark = make([
+    [.07, haze(.9, .75)], [.05, path(arc, .006)[1]],
+    [.05, ball(sx, sy, 2.1 / 9.05)], [.16, ball(mx, my, 3 / 9.05)], [.67, ball(bx, by, 4.6 / 9.05)],
+  ]);
+
+  // 2 · Your product: a window with its real parts, a sidebar, a headline, three cards.
+  const win = make([
+    [.9, haze(.85, .6)],
+    stroke(rrect(-1, -.625, 2, 1.25, .06), 1.6),
+    stroke(seg(-1, -.5, 1, -.5), 1.1), stroke(seg(-.56, -.5, -.56, .625), 1.1),
+    [.12, ball(-.93, -.5625, .018)], [.12, ball(-.875, -.5625, .018)], [.12, ball(-.82, -.5625, .018)],
+    ...[-.38, -.29, -.2, -.11, -.02].map((y, i) => stroke(seg(-.92, y, -.8 + (i % 3) * .06, y), 1.3, .006)),
+    [3.2, fill(-.46, -.42, .62, .075)], [1.2, fill(-.46, -.31, .4, .03)],
+    ...[-.46, .01, .48].map(x => stroke(rrect(x, -.2, .44, .38, .03), 1.25)),
+    [3.4, ball(.25, -.01, .09)], [1.3, ball(.13, .06, .05)], [.5, ball(.06, .11, .034)],
+    ...[-.46, .01, .48].flatMap(x => [stroke(seg(x, .27, x + .3, .27), 1.1, .006), stroke(seg(x, .33, x + .2, .33), .9, .006)]),
+    // The next row starts below the fold of the window: only a card's top edge shows.
+    stroke(seg(-.46, .45, -.2, .45), 1.6, .007), stroke([[-.46, .625], [-.46, .55], [-.02, .55], [-.02, .625]], 1),
+  ]);
+
+  // 3 · Taste, written down: an ease-out curve on an editor's grid, its handles out.
+  const bez = (t, a, b, c, d) => { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; };
+  const P = [[-1, 1], [-.54, -1], [-.36, -1], [1, -1]];
+  const curvePts = Array.from({ length: 160 }, (_, i) => { const t = i / 159; return [bez(t, P[0][0], P[1][0], P[2][0], P[3][0]), bez(t, P[0][1], P[1][1], P[2][1], P[3][1])]; });
+  const grid = () => { const i = Math.floor(R() * 9), j = Math.floor(R() * 9); return [-1 + (i + 1) * .2 + G() * .004, -1 + (j + 1) * .2 + G() * .004]; };
+  const curve = make([
+    [.8, haze(.9, .9)], [.9, grid],
+    stroke([[-1, -1.08], [-1, 1], [1.08, 1]], .9),
+    stroke(curvePts, 3.4, .0055),
+    stroke(seg(-1, 1, -.54, -1), .55, .003), stroke(seg(1, -1, -.36, -1), .55, .003),
+    [.5, ball(-.54, -1, .03)], [.5, ball(-.36, -1, .03)],
+    [1.6, ball(...curvePts[58], .055)],
+  ]);
+
+  // 4 · One of one: a fingerprint, a whorl that breaks and carries on like a real ridge.
+  const ridges = [];
+  let cur = [];
+  for (let a = 0; a < 14.5 * TAU; a += .03) {
+    const r = .05 + (a / TAU) * .062, w = Math.sin(a * 3 + r * 9) * .012 + Math.sin(a * .5 + r * 31) * .01;
+    const x = Math.cos(a) * (r + w) * .74, y = Math.sin(a) * (r + w) - .06 * (1 - r);
+    const gap = Math.sin(a * 2.3 + Math.cos(r * 40) * 3) > .93;
+    if (gap || (x * x) / .5476 + y * y > .98) { if (cur.length > 2) ridges.push(cur); cur = []; } else cur.push([x, y]);
+  }
+  if (cur.length > 2) ridges.push(cur);
+  const print = make([[.7, haze(.7, .9)], ...ridges.map(p => stroke(p, 1, .006))]);
+
+  // 5 · The film: a frame, the play button, the scrubber partway along.
+  const film = make([
+    [.8, haze(.9, .55)],
+    stroke(rrect(-1, -.5625, 2, 1.125, .05), 1.4),
+    [5.2, tri([-.12, -.17], [-.12, .17], [.18, 0])],
+    stroke(seg(-.9, .44, .9, .44), .45, .004), stroke(seg(-.9, .44, .22, .44), 1.8, .005),
+    [.45, ball(.22, .44, .028)], [.25, ball(-.91, -.45, .02)],
+  ]);
+
+  // 6 · A deploy: commits on a branch, merged, a preview going live, and the film at the end of the line.
+  const branch = Array.from({ length: 40 }, (_, i) => { const t = i / 39; return [-.75 + t * .45, -.17 * Math.sin(Math.PI * t)]; });
+  const pipe = make([
+    [.5, haze(.95, .3)],
+    stroke(seg(-1, 0, .58, 0), 1.3), stroke(branch, 1.1),
+    ...[-.92, -.75, -.3].map(x => stroke(circle(x, 0, .028), 1.4)), stroke(circle(-.52, -.17, .028), 1.4),
+    [.9, ball(.18, 0, .05)], stroke(circle(.18, 0, .085, 64), 1.1),
+    stroke(rrect(.58, -.118, .42, .236, .02), 1.5),
+    [.75, tri([.765, -.05], [.765, .05], [.84, 0])],
+  ]);
+
+  // 7 · The wordmark: the mark and the name, read off the type itself.
+  const word = (() => {
+    const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+    const fs = 200, font = `640 ${fs}px "Mona Sans", sans-serif`;
+    const setFont = () => { x.font = font; if ("fontStretch" in x) x.fontStretch = "semi-expanded"; };
+    setFont();
+    const tw = x.measureText("Video Engine").width, mk = fs * .92, gap = fs * .3;
+    c.width = Math.ceil(mk + gap + tw + 40); c.height = Math.ceil(fs * 1.3);
+    setFont();
+    x.fillStyle = "#fff"; x.textBaseline = "middle";
+    const u = mk / 24, oy = c.height / 2 - 12 * u;
+    for (const [cx, cy, r, a] of [[5, 18, 2.1, .3], [9.8, 13.6, 3, .58], [16.4, 8.6, 4.6, 1]]) {
+      x.globalAlpha = a; x.beginPath(); x.arc(20 + cx * u, oy + cy * u, r * u, 0, TAU); x.fill();
+    }
+    x.globalAlpha = 1;
+    x.fillText("Video Engine", 20 + mk + gap, c.height / 2 + fs * .03);
+    const d = x.getImageData(0, 0, c.width, c.height).data, on = new Uint16Array(Math.ceil(c.width / 2) * Math.ceil(c.height / 2) * 3);
+    let n = 0;
+    for (let y = 0; y < c.height; y += 2) for (let i = 0; i < c.width; i += 2) {
+      const a = d[(y * c.width + i) * 4 + 3];
+      if (a > 60) (on[n++] = i), (on[n++] = y), (on[n++] = a);
+    }
+    const hw = c.width / 2, hh = c.height / 2;
+    const pick = () => {
+      for (;;) {
+        const i = Math.floor(R() * (n / 3)) * 3;
+        if (R() * 255 < on[i + 2]) return [(on[i] + R() * 2 - hw) / hw, (on[i + 1] + R() * 2 - hh) / hw];
+      }
+    };
+    return make([[.05, haze(.9, .25)], [.95, pick]]);
+  })();
+
+  return [loose, mark, win, curve, print, film, pipe, word];
+}
+
+/* Where each idea sits in the frame: [centre x, centre y, scale x, scale y] in CSS pixels. Each scene has its own
+   composition, so the idea moves around the frame with the words instead of always standing in the same place. */
+function boxes(w, h) {
+  const b = new Float32Array(32), set = (i, cx, cy, sx, sy = sx) => b.set([cx, cy, sx, sy], i * 4);
+  if (w >= 900) {
+    // The mark sits right of the headline's first line and above its second, so only the faint ghosts cross the words.
+    set(0, w * .66, h * .46, Math.min(w * .3, h * .55));
+    set(1, w * .7, h * .44, Math.min(w * .18, h * .3));
+    set(2, w * .66, h * .58, Math.min(w * .24, h * .48));
+    set(3, w * .32, h * .54, Math.min(w * .16, h * .3));
+    set(4, w * .5, h * .5, Math.min(w * .17, h * .36));
+    set(5, w * .62, h * .42, Math.min(w * .21, h * .36));
+    set(6, w * .5, h * .67, Math.min(w * .42, h * 1.1));
+    set(7, w * .5, h * .54, Math.min(w * .42, h * 1.3));
+  } else {
+    set(0, w * .5, h * .42, Math.min(w * .5, h * .3));
+    set(1, w * .5, h * .43, Math.min(w * .36, h * .19));
+    set(2, w * .5, h * .5, w * .46);
+    set(3, w * .5, h * .47, Math.min(w * .32, h * .17));
+    set(4, w * .5, h * .42, Math.min(w * .34, h * .2));
+    set(5, w * .5, h * .42, w * .44);
+    set(6, w * .5, h * .54, w * .46);
+    set(7, w * .5, h * .45, w * .46);
+  }
+  return b;
+}
+
+/* ── The dust, on the GPU: every grain is a point, every idea a row of a texture ── */
+const VS = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform sampler2D uT;
+uniform int uTW, uRH, uA, uB;
+uniform vec4 uBox[8];
+uniform float uM, uTime, uSize, uMotion, uLoose, uFade, uVel, uZoom;
+uniform vec2 uRes, uPar;
+uniform vec3 uPtr;
+in vec4 aSeed;
+out vec3 vCol;
+out float vSoft;
+vec2 at(int s) {
+  vec4 b = uBox[s];
+  vec2 t = texelFetch(uT, ivec2(gl_VertexID % uTW, gl_VertexID / uTW + s * uRH), 0).xy;
+  if (s == 0) {
+    // The loose disc turns, the inside faster than the edge, then lies tipped along the mark's diagonal.
+    float r = length(t), w = uTime * (.06 + .1 / (r + .12)) * uMotion;
+    t = mat2(cos(w), sin(w), -sin(w), cos(w)) * t * vec2(1.35, .5);
+    t = mat2(.819, -.574, .574, .819) * t;
+  }
+  return b.xy + t * b.zw;
+}
+void main() {
+  float d = aSeed.x, z = aSeed.y, ph = aSeed.z * 6.2831853;
+  float t = clamp((uM - d * .4) / .6, 0., 1.);
+  float e = t < .5 ? 4. * t * t * t : 1. - pow(-2. * t + 2., 3.) / 2.;
+  vec2 p = mix(at(uA), at(uB), e);
+  // The camera pushes in slowly while an idea holds, and eases back out as the dust leaves for the next one.
+  vec2 c = mix(uBox[uA].xy, uBox[uB].xy, e);
+  p = c + (p - c) * uZoom;
+  // In flight a grain is dust in the air: it lifts and swirls, then settles into the next idea.
+  float fl = sin(3.1415927 * e) * uMotion;
+  p += vec2(sin(ph + e * 5. + uTime * .5), cos(ph * 1.7 + e * 4. + uTime * .4) - .7) * fl * (22. + 58. * z);
+  // Settled, it still breathes. Loose (before the first idea forms) it drifts on a slow current.
+  p += vec2(sin(uTime * .8 + ph * 3.), cos(uTime * .7 + ph * 2.)) * (.6 + 1.6 * z) * uMotion;
+  p += vec2(sin(p.y * .006 + uTime * .35 + ph * .3), cos(p.x * .005 - uTime * .3 + ph * .3)) * uLoose * (16. + 26. * z) * uMotion;
+  // Depth: near grains drift further as the pointer moves, and trail the scroll when it's fast.
+  p += uPar * (1.5 + 13. * z * z) * uMotion;
+  p.y -= uVel * (.25 + 1.9 * z * z) * uMotion;
+  // The pointer parts the dust, and it closes again behind it.
+  vec2 q = p - uPtr.xy;
+  float r = length(q);
+  p += q / max(r, 1.) * uPtr.z * 34. * exp(-r * r / 10000.);
+  gl_Position = vec4(p / uRes * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
+  // Loose, the dust is out of focus: bigger, softer, dimmer, like smoke. It sharpens as the idea forms.
+  gl_PointSize = uSize * (.75 + 2.1 * z * z * z) * (1. + 1.6 * uLoose);
+  vSoft = mix(mix(.1, .4, z * z), .48, uLoose);
+  vec3 ink = vec3(.93, .95, 1.);
+  vec3 brand = d < .5 ? mix(vec3(.24, .42, 1.), vec3(.55, .36, .96), d * 2.) : mix(vec3(.55, .36, .96), vec3(1., .44, .68), d * 2. - 1.);
+  vCol = (aSeed.w < .14 ? mix(ink, brand, .8) : ink) * (.4 + .45 * fract(ph * 3.17)) * mix(1., .4, z * z) * (1. - .55 * uLoose) * uFade;
+}`;
+const FS = `#version 300 es
+precision mediump float;
+in vec3 vCol;
+in float vSoft;
+out vec4 o;
+void main() {
+  float a = 1. - smoothstep(.5 - vSoft, .5, length(gl_PointCoord - .5));
+  if (a <= 0.) discard;
+  o = vec4(vCol * a, 1.);
+}`;
+
+const canvas = $("#dust");
+const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+let draw = null;
+if (!gl) canvas.remove();
+else fonts.then(() => document.fonts.load('640 200px "Mona Sans"').catch(() => {})).then(() => (draw = dust()));
+
+function dust() {
+  const phone = Math.min(innerWidth, innerHeight) < 700;
+  const N = phone ? 15000 : 34000, TW = 256, RH = Math.ceil(N / TW), S = 8;
+  const set = ideas(N);
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); canvas.remove(); return null; }
+  gl.useProgram(prog);
+
+  const tex = new Float32Array(TW * RH * S * 2);
+  set.forEach((pts, i) => tex.set(pts, i * TW * RH * 2));
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, TW, RH * S, 0, gl.RG, gl.FLOAT, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+
+  // Per grain: its place in the sweep, its size (most are fine, a few near and soft), a phase and a tint.
+  let seed = 7;
+  const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const seeds = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) seeds.set([.68 * (i / N) + .32 * R(), R() ** 1.6, R(), R()], i * 4);
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+  const aSeed = gl.getAttribLocation(prog, "aSeed");
+  gl.enableVertexAttribArray(aSeed);
+  gl.vertexAttribPointer(aSeed, 4, gl.FLOAT, false, 0, 0);
+
+  const U = Object.fromEntries(["uT", "uTW", "uRH", "uA", "uB", "uBox", "uM", "uTime", "uSize", "uMotion", "uLoose", "uFade", "uVel", "uZoom", "uRes", "uPar", "uPtr"]
+    .map(n => [n, gl.getUniformLocation(prog, n)]));
+  gl.uniform1i(U.uT, 0);
+  gl.uniform1i(U.uTW, TW);
+  gl.uniform1i(U.uRH, RH);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.clearColor(3 / 255, 3 / 255, 3 / 255, 1);
+
+  let box = boxes(1, 1);
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.uRes, w, h);
+    gl.uniform1f(U.uSize, Math.max(1.6, 1.9 * dpr));
+    gl.uniform4fv(U.uBox, (box = boxes(w, h)));
+    // The deploy's steps sit under its nodes.
+    if (w >= 900) flow.forEach(li => (li.style.left = `${box[24] + +li.dataset.x * box[26]}px`));
+    else flow.forEach(li => (li.style.left = ""));
+    $("#idea").style.setProperty("--flow-top", `${box[25] + .2 * box[26]}px`);
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  // The pointer, through a spring: it parts the dust where it is and tilts the depth a little.
+  const ptr = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, k: 0, tk: 0, px: 0, py: 0 };
+  addEventListener("pointermove", e => {
+    if (!fine.matches || e.pointerType !== "mouse") return;
+    if (ptr.x < -9e3) (ptr.x = e.clientX), (ptr.y = e.clientY);
+    ptr.tx = e.clientX; ptr.ty = e.clientY; ptr.tk = 1;
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => (ptr.tk = 0));
+
+  return (now, dt, fade) => {
+    const q = 1 - Math.exp(-dt * 9);
+    ptr.x += (ptr.tx - ptr.x) * q; ptr.y += (ptr.ty - ptr.y) * q;
+    ptr.k += (ptr.tk - ptr.k) * (1 - Math.exp(-dt * 4));
+    ptr.px += ((ptr.tx > -9e3 ? ptr.tx / innerWidth - .5 : 0) - ptr.px) * (1 - Math.exp(-dt * 3));
+    ptr.py += ((ptr.ty > -9e3 ? ptr.ty / innerHeight - .5 : 0) - ptr.py) * (1 - Math.exp(-dt * 3));
+    const a = Math.min(7, Math.floor(s));
+    gl.uniform1i(U.uA, a);
+    gl.uniform1i(U.uB, Math.min(7, a + 1));
+    gl.uniform1f(U.uM, s - a);
+    gl.uniform1f(U.uLoose, a === 0 ? 1 - smooth(0, .75, s) : 0);
+    gl.uniform1f(U.uFade, fade);
+    gl.uniform1f(U.uVel, clamp(vel / 70, -28, 28));
+    // In while the idea holds (the last stretch before a scene settles to just after), back out while the dust flies.
+    const u = (Math.max(0, g) + .14) % 1;
+    gl.uniform1f(U.uZoom, still.matches || g >= LAST ? 1 : 1 + .06 * (u < .42 ? smooth(0, .42, u) : 1 - smooth(.42, .8, u)));
+    gl.uniform1f(U.uTime, still.matches ? 0 : now / 1000);
+    gl.uniform1f(U.uMotion, still.matches ? 0 : 1);
+    gl.uniform2f(U.uPar, ptr.px, ptr.py);
+    gl.uniform3f(U.uPtr, ptr.x, ptr.y, still.matches ? 0 : ptr.k);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, N);
+  };
+}
+
+/* ── One loop runs the film: the scroll, the words, the dust ───────── */
+// Arriving at the top, the dust fades up loose and gathers into the mark while the headline rises;
+// arriving part way down, everything is simply where the scroll says.
+const arrived = scrollY < innerHeight * .5 && !still.matches;
+fonts.then(() => { heroT0 = performance.now(); warm = 3; });
+let prev = performance.now(), gLast = -1, intro = arrived, first = true;
+g = scrollY / K;
+s = arrived ? 0 : 1;
+function tick(now) {
+  const dt = Math.min(.05, (now - prev) / 1000);
+  prev = now;
+  const gT = scrollY / K, g0 = g;
+  g = still.matches ? gT : g + (gT - g) * (1 - Math.exp(-dt * 7));
+  if (Math.abs(gT - g) < 1e-4) g = gT;
+  vel += (((g - g0) / Math.max(dt, 1e-3)) * K - vel) * (1 - Math.exp(-dt * 10));
+
+  const heroIn = heroT0 === null ? 0 : !arrived ? 1 : out3(clamp((now - heroT0 - 150) / 1150, 0, 1));
+  let fade = 1;
+  const i = Math.floor(clamp(g, 0, LAST)), target = Math.min(7, 1 + i + smooth(.28, .86, g - i));
+  if (intro) {
+    // Loose dust fades up, turns, and gathers into the mark; once it has, the scroll takes over.
+    if (draw && introT0 === null) introT0 = now;
+    const t = introT0 === null ? 0 : now - introT0;
+    fade = smooth(0, 1, t / 900);
+    s = clamp((t - 700) / 2800, 0, 1);
+    if (s >= 1) intro = false;
+  } else if (first && !arrived) s = target;
+  else s = still.matches ? target : s + (target - s) * (1 - Math.exp(-dt * 9));
+  first = false;
+
+  if (Math.abs(g - gLast) > 1e-5 || heroIn < 1 || warm > 0 || (s > 5.4 && s < 6.6)) { layout(heroIn); gLast = g; }
+  if (warm > 0 && heroT0 !== null) warm--;
+  if (draw) draw(now, dt, fade);
+  requestAnimationFrame(tick);
+}
+layout(arrived ? 0 : 1);
+requestAnimationFrame(tick);
+addEventListener("resize", () => { size(); gLast = -1; });
+</script>
+</body>
+</html>
